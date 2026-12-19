@@ -1,0 +1,49 @@
+const express = require('express');
+const { body } = require('express-validator');
+const { register, login, logout, getMe } = require('../controllers/authController');
+const { protect } = require('../middleware/authMiddleware');
+const { validateRequest } = require('../middleware/validateMiddleware');
+
+const router = express.Router();
+
+const registerValidation = [
+  body('name')
+    .trim()
+    .notEmpty()
+    .withMessage('Full name is required.')
+    .isLength({ min: 2, max: 80 })
+    .withMessage('Name must be between 2 and 80 characters.'),
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email address is required.')
+    .isEmail()
+    .withMessage('Please provide a valid email address.'),
+  body('password')
+    .notEmpty()
+    .withMessage('Password is required.')
+    .isLength({ min: 6, max: 128 })
+    .withMessage('Password must be at least 6 characters long.'),
+  body('jobTitle')
+    .optional()
+    .trim()
+    .isLength({ max: 80 })
+    .withMessage('Job title cannot exceed 80 characters.'),
+];
+
+const loginValidation = [
+  body('email')
+    .trim()
+    .notEmpty()
+    .withMessage('Email address is required.')
+    .isEmail()
+    .withMessage('Please provide a valid email address.'),
+  body('password').notEmpty().withMessage('Password is required.'),
+];
+
+router.post('/register', registerValidation, validateRequest, register);
+router.post('/login', loginValidation, validateRequest, login);
+router.post('/logout', protect, logout);
+router.get('/me', protect, getMe);
+
+module.exports = router;
