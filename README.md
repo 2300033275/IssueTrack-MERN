@@ -1,8 +1,8 @@
 # IssueTrack – Smart Issue Management System
 
-A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) issue management platform built for the **Frigga Cloud Labs Technical Assessment**.
+A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) issue management platform developed for the **Frigga Cloud Labs Technical Assessment**.
 
-Registered users can securely authenticate, report and track issues, monitor dashboard analytics, filter and search records, manage priorities, and resolve issues with owner-based access control.
+IssueTrack enables registered users to securely authenticate, report and track issues, monitor dashboard analytics, manage priorities, search and filter records, and resolve issues with owner-based access control.
 
 ---
 
@@ -26,25 +26,25 @@ Registered users can securely authenticate, report and track issues, monitor das
 
 ## Project Overview
 
-**IssueTrack** is a full-stack issue management application designed to help teams report, track, manage, and resolve issues through a responsive web interface.
+**IssueTrack** is a full-stack issue management application designed to help users report, track, manage, and resolve issues through a responsive web interface.
 
-The application uses a Node.js and Express REST API with MongoDB as the database and Mongoose for database operations.
+The application uses a Node.js and Express REST API, MongoDB for data storage, and Mongoose for database operations.
 
 ### Core Design Highlights
 
 - **Authentication and Security:** Password hashing using bcryptjs, JWT-based authentication, Helmet security headers, CORS configuration, and input validation.
-- **Owner-Based Authorization:** Users can view workspace issues, while the backend checks ownership before allowing users to edit, update, or delete issues.
-- **Responsive User Interface:** Modern dashboard, sidebar navigation, responsive issue tables, mobile-friendly layouts, loading states, toast notifications, and confirmation dialogs.
+- **Owner-Based Authorization:** The backend verifies issue ownership before allowing users to edit, update, or delete their issues.
+- **Responsive User Interface:** Dashboard, sidebar navigation, responsive issue tables, loading states, toast notifications, and confirmation dialogs.
 - **Database Integration:** User accounts and issue records are stored in MongoDB.
 
 ---
 
 ## Key Features
 
-### Authentication and User Management
+### 1. Authentication and User Management
 
 - User registration with input validation.
-- User login using email and password.
+- Login using email and password.
 - Secure password hashing using bcryptjs.
 - JWT-based authentication.
 - Protected React routes.
@@ -53,19 +53,19 @@ The application uses a Node.js and Express REST API with MongoDB as the database
 - Profile management.
 - Change password functionality.
 
-### Dashboard Analytics
+### 2. Dashboard Analytics
 
-- Total Issues count.
-- Open Issues count.
-- In Progress Issues count.
-- Resolved Issues count.
+- Total issues count.
+- Open issues count.
+- In-progress issues count.
+- Resolved issues count.
 - Resolution rate.
-- Priority Summary.
-- Category Distribution.
-- Recent Issues.
+- Priority summary.
+- Category distribution.
+- Recent issues.
 - All Issues and My Issues views.
 
-### Issue Management – CRUD Operations
+### 3. Issue Management – CRUD Operations
 
 - Create new issues.
 - View all issues.
@@ -77,7 +77,7 @@ The application uses a Node.js and Express REST API with MongoDB as the database
 - Select issue category.
 - Track issue creation and update timestamps.
 
-### Search, Filters and Sorting
+### 4. Search, Filters and Sorting
 
 - Search issues by title.
 - Filter by status.
@@ -99,13 +99,14 @@ The application uses a Node.js and Express REST API with MongoDB as the database
 | HTTP Client | Axios |
 | Styling | CSS, Flexbox, CSS Grid |
 | Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose |
+| Database | MongoDB Atlas, Mongoose |
 | Authentication | JWT, bcryptjs |
 | Validation | express-validator |
 | Security | Helmet, CORS |
 | Logging | Morgan |
 | Environment Configuration | dotenv |
 | Testing | Node.js built-in test runner |
+| Version Control | Git, GitHub |
 
 ---
 
@@ -180,17 +181,10 @@ IssueTrack-MERN/
 |   |   |-- userRoutes.js
 |   |
 |   |-- scripts/
-|   |   |-- devMemoryServer.js
-|   |   |-- seed.js
-|   |
 |   |-- tests/
 |   |   |-- api.test.js
 |   |
 |   |-- utils/
-|   |   |-- AppError.js
-|   |   |-- generateToken.js
-|   |   |-- regex.js
-|   |
 |   |-- .env.example
 |   |-- app.js
 |   |-- package.json
@@ -231,7 +225,7 @@ Install the following before running the project:
 
 - Node.js v18 or later.
 - npm v9 or later.
-- MongoDB local installation or MongoDB Atlas account.
+- MongoDB Atlas account or local MongoDB installation.
 - Visual Studio Code.
 - Git.
 
@@ -253,7 +247,7 @@ cd backend
 npm install
 ```
 
-Create a `.env` file using `.env.example`.
+Create a `.env` file using `.env.example` as a reference.
 
 For Windows PowerShell:
 
@@ -304,28 +298,26 @@ CLIENT_URL=http://localhost:5173
 VITE_API_URL=/api
 ```
 
-Do not upload actual `.env` files or database credentials to GitHub.
+**Security:** Never upload actual `.env` files, database credentials, or JWT secrets to GitHub.
 
 ---
 
 ## Running Frontend and Backend
 
-### Option A: Persistent MongoDB (Recommended)
-
-**Terminal 1 – Start Backend**
+### Terminal 1 – Start Backend
 
 ```bash
 cd backend
 npm run dev
 ```
 
-Expected backend URL:
+Backend URL:
 
 ```text
 http://localhost:5000
 ```
 
-**Terminal 2 – Start Frontend**
+### Terminal 2 – Start Frontend
 
 ```bash
 cd frontend
@@ -340,18 +332,18 @@ http://localhost:5173
 
 The frontend communicates with the backend through the configured Vite API proxy.
 
-### Option B: In-Memory MongoDB (Optional)
+### Database Configuration
 
-If you want to run the application using the provided MongoDB memory server helper:
+The application supports MongoDB Atlas or a local MongoDB database through the `MONGODB_URI` environment variable.
+
+An optional in-memory development helper is also available if configured:
 
 ```bash
 cd backend
 node scripts/devMemoryServer.js --seed
 ```
 
-Start the frontend separately.
-
-**Note:** Data created using an in-memory database is temporary and is cleared when the backend process stops. Use MongoDB Atlas or a persistent local MongoDB database for permanent storage.
+**Note:** Data stored in an in-memory database is temporary and is cleared when the backend process stops. Use MongoDB Atlas or persistent local MongoDB for permanent storage.
 
 ---
 
@@ -407,7 +399,7 @@ Authorization: Bearer <jwt_token>
 
 ### Supported Issue Filters
 
-The issues endpoint supports query parameters:
+The issues endpoint supports the following query parameters:
 
 - `search` – Search by issue title.
 - `status` – Filter by issue status.
@@ -459,13 +451,12 @@ cd backend
 npm test
 ```
 
-The automated API test suite is designed to cover:
+The API test suite covers areas such as:
 
 - Health check.
 - Authentication enforcement.
-- User registration.
+- User registration and login.
 - Duplicate email validation.
-- User login.
 - Input validation.
 - Issue creation and retrieval.
 - Issue updates and deletion.
@@ -536,12 +527,13 @@ npm run build
 
 ## Author
 
-**Project:** IssueTrack – Smart Issue Management System
+**Achyutha Sai Lakshmi**
 
-**Technology:** MongoDB, Express.js, React.js, Node.js
+B.Tech – Computer Science and Engineering
+
+**Project:** IssueTrack – Smart Issue Management System
 
 **Purpose:** Frigga Cloud Labs Technical Assessment
 
 **GitHub Repository:**  
 https://github.com/2300033275/IssueTrack-MERN
-
