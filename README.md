@@ -1,6 +1,8 @@
 # IssueTrack – Smart Issue Management System
 
-A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) issue management platform built for the **Frigga Cloud Labs Technical Assessment**. Registered users can securely authenticate, report and track issues, monitor dashboard analytics, filter and search across records, manage priorities, and resolve issues with strict owner-based access control.
+A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) issue management platform built for the **Frigga Cloud Labs Technical Assessment**.
+
+Registered users can securely authenticate, report and track issues, monitor dashboard analytics, filter and search records, manage priorities, and resolve issues with owner-based access control.
 
 ---
 
@@ -12,101 +14,139 @@ A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) issue management 
 4. [System Architecture](#system-architecture)
 5. [Folder Structure](#folder-structure)
 6. [Prerequisites](#prerequisites)
-7. [Installation & Setup](#installation--setup)
+7. [Installation and Setup](#installation-and-setup)
 8. [Environment Variables](#environment-variables)
-9. [Running Frontend & Backend](#running-frontend--backend)
+9. [Running Frontend and Backend](#running-frontend-and-backend)
 10. [API Documentation](#api-documentation)
 11. [Testing Instructions](#testing-instructions)
 12. [Screenshots](#screenshots)
-13. [Known Limitations & Future Improvements](#known-limitations--future-improvements)
+13. [Known Limitations and Future Improvements](#known-limitations-and-future-improvements)
 
 ---
 
 ## Project Overview
 
-**IssueTrack** provides engineering teams and reviewers with a clean, responsive SaaS workspace backed by a genuine Node.js/Express REST API and MongoDB database via Mongoose. No mock data or hardcoded frontend arrays are used in place of backend storage—every metric, list, filter, and user operation executes directly against MongoDB.
+**IssueTrack** is a full-stack issue management application designed to help teams report, track, manage, and resolve issues through a responsive web interface.
+
+The application uses a Node.js and Express REST API with MongoDB as the database and Mongoose for database operations.
 
 ### Core Design Highlights
-- **Real Authentication & Security**: Password hashing via `bcryptjs` (salt rounds: 12), signed JWT access tokens (`jsonwebtoken`), Helmet security headers, strict CORS configuration, and safe regex escaping on search queries.
-- **Owner-Based Authorization**: All authenticated users can view workspace issues and filter by *All Issues* or *My Issues*, while the backend enforces strict ownership checks (`HTTP 403`) so users can never edit, change the status of, or delete another user's issue.
-- **Modern Responsive SaaS UI**: Built with modular CSS custom properties, fixed desktop sidebar navigation, collapsible mobile/tablet drawer, desktop data tables switching cleanly to mobile cards, inline status controls, toast notifications, loading spinners, empty states, and confirmation modals.
+
+- **Authentication and Security:** Password hashing using bcryptjs, JWT-based authentication, Helmet security headers, CORS configuration, and input validation.
+- **Owner-Based Authorization:** Users can view workspace issues, while the backend checks ownership before allowing users to edit, update, or delete issues.
+- **Responsive User Interface:** Modern dashboard, sidebar navigation, responsive issue tables, mobile-friendly layouts, loading states, toast notifications, and confirmation dialogs.
+- **Database Integration:** User accounts and issue records are stored in MongoDB.
 
 ---
 
 ## Key Features
 
-### Authentication & User Management
-- User registration with inline and server-side validation (`409` on duplicate email)
-- User login with JWT issuance and error handling (`401` on invalid credentials)
-- Password hashing using `bcryptjs` (stored password is excluded from queries & JSON responses)
-- Protected React routes and persistent session verification via `GET /api/auth/me`
-- Automatic logout on expired/invalid JWT (`401` Axios interceptor)
-- Explicit logout endpoint & button
-- Profile management: update name, email, job title, view personal issue summary, and change password (verifies current password first)
+### Authentication and User Management
+
+- User registration with input validation.
+- User login using email and password.
+- Secure password hashing using bcryptjs.
+- JWT-based authentication.
+- Protected React routes.
+- Persistent login session verification.
+- Logout functionality.
+- Profile management.
+- Change password functionality.
 
 ### Dashboard Analytics
-- MongoDB aggregation-powered KPI cards:
-  - **Total Issues**
-  - **Open Issues**
-  - **In Progress Issues**
-  - **Resolved Issues** (with live resolution rate %)
-- **Priority Summary** bar breakdown (`High`, `Medium`, `Low`)
-- **Category Distribution** clickable quick filters
-- **Recent Issues** table with quick navigation
-- Scope toggle between **All Issues** and **My Issues**
 
-### Issue Management (Full CRUD)
-- Create new issues with title, description, category, and priority (character counters + validation)
-- View all issues with pagination (`10` per page) and desktop table / mobile card views
-- View individual issue details including reporter card, created/updated timestamps, and resolved timestamp (`resolvedAt`)
-- Edit existing issues (owner only)
-- Quick inline status changes (`Open`, `In Progress`, `Resolved`) from the list or detail page (owner only)
-- Delete issues with an accessible confirmation modal (owner only)
+- Total Issues count.
+- Open Issues count.
+- In Progress Issues count.
+- Resolved Issues count.
+- Resolution rate.
+- Priority Summary.
+- Category Distribution.
+- Recent Issues.
+- All Issues and My Issues views.
 
-### Search, Filters & Sorting
-- Debounced title search (regex-escaped on the server so special characters like `[prod]` work safely)
-- Filter by **Status** (`Open`, `In Progress`, `Resolved`)
-- Filter by **Priority** (`Low`, `Medium`, `High`)
-- Filter by **Category** (`Bug`, `Feature`, `UI/UX`, `Performance`, `Security`, `Backend`, `Database`, `Documentation`, `Other`)
-- Sort by newest, oldest, recently updated, or highest priority
-- One-click **Reset** filters
+### Issue Management – CRUD Operations
+
+- Create new issues.
+- View all issues.
+- View individual issue details.
+- Edit existing issues.
+- Update issue status.
+- Delete issues with confirmation.
+- Set issue priority.
+- Select issue category.
+- Track issue creation and update timestamps.
+
+### Search, Filters and Sorting
+
+- Search issues by title.
+- Filter by status.
+- Filter by priority.
+- Filter by category.
+- Sort by newest and oldest.
+- Sort by recently updated.
+- Sort by priority.
+- Reset filters.
+- Pagination support.
 
 ---
 
 ## Technology Stack
 
 | Layer | Technology |
-| --- | --- |
-| Frontend | React 18, React Router v6, Vite 6, Axios, Lucide React |
-| Styling | Modern modular CSS (CSS custom properties, Flexbox, CSS Grid) |
-| Backend | Node.js, Express.js 4 |
-| Database | MongoDB with Mongoose 8 |
-| Authentication | JWT (`jsonwebtoken`) + `bcryptjs` |
-| Validation & Security | `express-validator`, `helmet`, `cors`, `morgan`, `dotenv` |
-| Testing | Node.js built-in test runner (`node:test`) + `mongodb-memory-server` (real `mongod` binary) |
+|---|---|
+| Frontend | React 18, React Router v6, Vite 6 |
+| HTTP Client | Axios |
+| Styling | CSS, Flexbox, CSS Grid |
+| Backend | Node.js, Express.js |
+| Database | MongoDB, Mongoose |
+| Authentication | JWT, bcryptjs |
+| Validation | express-validator |
+| Security | Helmet, CORS |
+| Logging | Morgan |
+| Environment Configuration | dotenv |
+| Testing | Node.js built-in test runner |
 
 ---
 
 ## System Architecture
 
 ```text
-┌─────────────────────────┐       HTTP / JSON + JWT Bearer       ┌───────────────────────────┐
-│   React SPA (Vite)      │ ───────────────────────────────────► │   Express REST API        │
-│   localhost:5173        │                                      │   localhost:5000          │
-│                         │ ◄─────────────────────────────────── │                           │
-│  • AuthContext / Toast  │       Consistent JSON Responses      │  • Helmet / CORS / Morgan │
-│  • Axios Interceptors   │       (200/201/400/401/403/404/409)  │  • express-validator      │
-│  • Protected Routes     │                                      │  • JWT authMiddleware     │
-│  • Responsive SaaS UI   │                                      │  • Ownership checks       │
-└─────────────────────────┘                                      │  • Centralized errors     │
-                                                                 └─────────────┬─────────────┘
-                                                                               │ Mongoose ODM
-                                                                               ▼
-                                                                 ┌───────────────────────────┐
-                                                                 │   MongoDB Database        │
-                                                                 │   • users collection      │
-                                                                 │   • issues collection     │
-                                                                 └───────────────────────────┘
++-------------------------+
+|     React Frontend      |
+|     localhost:5173      |
+|                         |
+|  - Authentication       |
+|  - Dashboard            |
+|  - Issue Management     |
+|  - Search and Filters   |
+|  - Profile Management   |
++------------+------------+
+             |
+             | HTTP / JSON
+             | JWT Authentication
+             |
+             v
++-------------------------+
+|     Express Backend     |
+|     localhost:5000      |
+|                         |
+|  - REST API             |
+|  - Authentication       |
+|  - Authorization        |
+|  - Input Validation     |
+|  - Error Handling       |
++------------+------------+
+             |
+             | Mongoose ODM
+             |
+             v
++-------------------------+
+|      MongoDB Atlas      |
+|                         |
+|  - Users Collection     |
+|  - Issues Collection    |
++-------------------------+
 ```
 
 ---
@@ -115,294 +155,393 @@ A full-stack **MERN** (MongoDB, Express.js, React.js, Node.js) issue management 
 
 ```text
 IssueTrack-MERN/
-├── backend/
-│   ├── config/
-│   │   └── db.js                   # Mongoose connection & disconnect helpers
-│   ├── controllers/
-│   │   ├── authController.js       # Register, login, logout, current user
-│   │   ├── issueController.js      # Stats aggregation, CRUD, search/filter/sort
-│   │   └── userController.js       # Profile, password change, directory
-│   ├── middleware/
-│   │   ├── authMiddleware.js       # Bearer JWT verification
-│   │   ├── errorMiddleware.js      # 404 & centralized error normalizer
-│   │   └── validateMiddleware.js   # express-validator result handler
-│   ├── models/
-│   │   ├── Issue.js                # Issue schema, enums, indexes, resolvedAt hook
-│   │   └── User.js                 # User schema, bcrypt pre-save hook, comparePassword
-│   ├── routes/
-│   │   ├── authRoutes.js
-│   │   ├── issueRoutes.js
-│   │   └── userRoutes.js
-│   ├── scripts/
-│   │   ├── devMemoryServer.js      # Optional real ephemeral mongod for quick demos
-│   │   └── seed.js                 # Optional CLI seed script (2 users, 8 issues)
-│   ├── tests/
-│   │   └── api.test.js             # 14 automated end-to-end API integration tests
-│   ├── utils/
-│   │   ├── AppError.js
-│   │   ├── generateToken.js
-│   │   └── regex.js
-│   ├── .env.example
-│   ├── app.js                      # Configured Express application
-│   ├── package.json
-│   └── server.js                   # Entry point & graceful shutdown
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── AppLayout.jsx       # Sidebar + sticky topbar shell
-│   │   │   ├── Badges.jsx          # Status, Priority & Category badges
-│   │   │   ├── ConfirmModal.jsx    # Accessible delete confirmation dialog
-│   │   │   ├── ErrorBanner.jsx
-│   │   │   ├── IssueFilters.jsx    # Search, dropdowns, scope toggle, reset
-│   │   │   ├── IssueForm.jsx       # Shared Create/Edit issue form
-│   │   │   ├── ProtectedRoute.jsx
-│   │   │   ├── Sidebar.jsx
-│   │   │   ├── StateViews.jsx      # LoadingSpinner & EmptyState
-│   │   │   └── SummaryCard.jsx
-│   │   ├── context/
-│   │   │   ├── AuthContext.jsx
-│   │   │   └── ToastContext.jsx
-│   │   ├── pages/
-│   │   │   ├── CreateIssuePage.jsx
-│   │   │   ├── DashboardPage.jsx
-│   │   │   ├── EditIssuePage.jsx
-│   │   │   ├── IssueDetailPage.jsx
-│   │   │   ├── IssuesPage.jsx
-│   │   │   ├── LoginPage.jsx
-│   │   │   ├── NotFoundPage.jsx
-│   │   │   ├── ProfilePage.jsx
-│   │   │   └── RegisterPage.jsx
-│   │   ├── services/
-│   │   │   ├── api.js              # Axios instance & JWT/401 interceptors
-│   │   │   ├── authService.js
-│   │   │   ├── issueService.js
-│   │   │   └── userService.js
-│   │   ├── styles/
-│   │   │   ├── auth.css
-│   │   │   ├── components.css
-│   │   │   ├── global.css
-│   │   │   ├── layout.css
-│   │   │   ├── pages.css
-│   │   │   └── variables.css
-│   │   ├── utils/
-│   │   │   ├── constants.js
-│   │   │   └── format.js
-│   │   ├── App.jsx
-│   │   └── main.jsx
-│   ├── .env.example
-│   ├── index.html
-│   ├── package.json
-│   └── vite.config.js              # Proxies /api -> http://localhost:5000
-├── .gitignore
-└── README.md
+|
+|-- backend/
+|   |-- config/
+|   |   |-- db.js
+|   |
+|   |-- controllers/
+|   |   |-- authController.js
+|   |   |-- issueController.js
+|   |   |-- userController.js
+|   |
+|   |-- middleware/
+|   |   |-- authMiddleware.js
+|   |   |-- errorMiddleware.js
+|   |   |-- validateMiddleware.js
+|   |
+|   |-- models/
+|   |   |-- Issue.js
+|   |   |-- User.js
+|   |
+|   |-- routes/
+|   |   |-- authRoutes.js
+|   |   |-- issueRoutes.js
+|   |   |-- userRoutes.js
+|   |
+|   |-- scripts/
+|   |   |-- devMemoryServer.js
+|   |   |-- seed.js
+|   |
+|   |-- tests/
+|   |   |-- api.test.js
+|   |
+|   |-- utils/
+|   |   |-- AppError.js
+|   |   |-- generateToken.js
+|   |   |-- regex.js
+|   |
+|   |-- .env.example
+|   |-- app.js
+|   |-- package.json
+|   |-- server.js
+|
+|-- frontend/
+|   |-- src/
+|   |   |-- components/
+|   |   |-- context/
+|   |   |-- pages/
+|   |   |-- services/
+|   |   |-- styles/
+|   |   |-- utils/
+|   |   |-- App.jsx
+|   |   |-- main.jsx
+|   |
+|   |-- .env.example
+|   |-- index.html
+|   |-- package.json
+|   |-- vite.config.js
+|
+|-- screenshots/
+|   |-- dashboard.png
+|   |-- create-issue.png
+|   |-- issue-list.png
+|   |-- myissues.png
+|   |-- profile&security.png
+|
+|-- .gitignore
+|-- README.md
 ```
 
 ---
 
 ## Prerequisites
 
-- **Node.js** v18+ (tested with v23.11.1)
-- **npm** v9+
-- **MongoDB** — one of the following:
-  - Local MongoDB Community Server running on `127.0.0.1:27017`
-  - Docker container (`docker run -d -p 27017:27017 --name issuetrack-mongo mongo:7`)
-  - MongoDB Atlas cloud cluster URI
-  - *(Zero-setup option for evaluation)*: `npm run dev:memory` in `backend/` spawns a genuine temporary `mongod` binary via `mongodb-memory-server`.
+Install the following before running the project:
+
+- Node.js v18 or later.
+- npm v9 or later.
+- MongoDB local installation or MongoDB Atlas account.
+- Visual Studio Code.
+- Git.
 
 ---
 
-## Installation & Setup
+## Installation and Setup
 
-### 1. Clone or open the project
+### 1. Clone the Repository
+
 ```bash
+git clone https://github.com/2300033275/IssueTrack-MERN.git
 cd IssueTrack-MERN
 ```
 
-### 2. Install backend dependencies & configure environment
+### 2. Install Backend Dependencies
+
 ```bash
 cd backend
 npm install
-cp .env.example .env
 ```
-Update `backend/.env` with your `MONGODB_URI` and a strong `JWT_SECRET`.
 
-### 3. Install frontend dependencies
+Create a `.env` file using `.env.example`.
+
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure the MongoDB connection string and JWT secret in `backend/.env`.
+
+### 3. Install Frontend Dependencies
+
+Open another terminal:
+
 ```bash
-cd ../frontend
+cd IssueTrack-MERN/frontend
 npm install
 ```
-*(Optional)* Copy `frontend/.env.example` to `frontend/.env` if deploying the frontend separately from the Vite dev server proxy.
 
 ---
 
 ## Environment Variables
 
-### Backend (`backend/.env`)
+### Backend – `backend/.env`
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `PORT` | No | `5000` | Port for the Express API server |
-| `NODE_ENV` | No | `development` | Environment (`development`, `production`, `test`) |
-| `MONGODB_URI` | Yes | — | MongoDB connection string (local or Atlas) |
-| `JWT_SECRET` | Yes | — | Secret key used to sign and verify JWT tokens |
-| `JWT_EXPIRES_IN` | No | `7d` | JWT expiration duration |
-| `CLIENT_URL` | No | `http://localhost:5173` | Comma-separated allowed CORS origin(s) |
+| Variable | Required | Description |
+|---|---|---|
+| PORT | No | Backend server port (default: 5000) |
+| NODE_ENV | No | Application environment |
+| MONGODB_URI | Yes | MongoDB connection string |
+| JWT_SECRET | Yes | Secret key for JWT authentication |
+| JWT_EXPIRES_IN | No | JWT expiration duration (default: 7d) |
+| CLIENT_URL | No | Frontend URL for CORS |
 
-### Frontend (`frontend/.env`)
+Example configuration:
 
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `VITE_API_URL` | No | `/api` | Backend API base URL (uses Vite dev proxy by default) |
+```env
+PORT=5000
+NODE_ENV=development
+MONGODB_URI=your_mongodb_connection_string
+JWT_SECRET=your_strong_secret_key
+JWT_EXPIRES_IN=7d
+CLIENT_URL=http://localhost:5173
+```
+
+### Frontend – `frontend/.env`
+
+```env
+VITE_API_URL=/api
+```
+
+Do not upload actual `.env` files or database credentials to GitHub.
 
 ---
 
-## Running Frontend & Backend
+## Running Frontend and Backend
 
 ### Option A: Persistent MongoDB (Recommended)
 
-**Terminal 1 — Backend:**
+**Terminal 1 – Start Backend**
+
 ```bash
 cd backend
 npm run dev
 ```
 
-*(Optional)* Seed sample users and issues into MongoDB:
-```bash
-cd backend
-npm run seed
-```
-Seeded sample credentials:
-- `ananya.sharma@issuetrack.io` / `Password@123`
-- `rohan.verma@issuetrack.io` / `Password@123`
+Expected backend URL:
 
-**Terminal 2 — Frontend:**
+```text
+http://localhost:5000
+```
+
+**Terminal 2 – Start Frontend**
+
 ```bash
 cd frontend
 npm run dev
 ```
 
-Open **http://localhost:5173** in your browser.
+Open the application in your browser:
 
-### Option B: Quick Local Evaluation (Ephemeral In-Process `mongod`)
+```text
+http://localhost:5173
+```
 
-If MongoDB is not installed locally, start the backend with the bundled `mongodb-memory-server` helper (spawns a real `mongod` binary and optionally seeds sample data):
+The frontend communicates with the backend through the configured Vite API proxy.
+
+### Option B: In-Memory MongoDB (Optional)
+
+If you want to run the application using the provided MongoDB memory server helper:
 
 ```bash
 cd backend
 node scripts/devMemoryServer.js --seed
 ```
-Then start the frontend in a second terminal with `npm run dev`.
 
-> Note: Data created in memory-DB mode is cleared when the backend process stops. Use Option A for persistent storage.
+Start the frontend separately.
+
+**Note:** Data created using an in-memory database is temporary and is cleared when the backend process stops. Use MongoDB Atlas or a persistent local MongoDB database for permanent storage.
 
 ---
 
 ## API Documentation
 
-Base URL: `http://localhost:5000/api`
+Base URL:
 
-Protected endpoints require header:
+```text
+http://localhost:5000/api
+```
+
+Protected endpoints require JWT authentication:
+
 ```http
 Authorization: Bearer <jwt_token>
 ```
 
 ### Health Check
+
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/health` | Public | Returns API health status |
+|---|---|---|---|
+| GET | `/health` | Public | API health status |
 
 ### Authentication
+
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `POST` | `/auth/register` | Public | Register a new user (`name`, `email`, `password`, optional `jobTitle`) → `201` |
-| `POST` | `/auth/login` | Public | Authenticate user (`email`, `password`) and return JWT → `200` |
-| `POST` | `/auth/logout` | Private | Stateless sign-out confirmation → `200` |
-| `GET` | `/auth/me` | Private | Return authenticated user profile → `200` |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Register a new user |
+| POST | `/auth/login` | Public | Authenticate user and return JWT |
+| POST | `/auth/logout` | Private | Logout confirmation |
+| GET | `/auth/me` | Private | Get current authenticated user |
 
 ### User Management
-| Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/users` | Private | List non-sensitive workspace directory (`name`, `jobTitle`) |
-| `GET` | `/users/me` | Private | Current user profile + personal issue summary counts |
-| `PUT` | `/users/me` | Private | Update own `name`, `email`, or `jobTitle` |
-| `PUT` | `/users/me/password` | Private | Change own password (`currentPassword`, `newPassword`) |
 
-### Issues & Dashboard
 | Method | Endpoint | Access | Description |
-| --- | --- | --- | --- |
-| `GET` | `/issues/stats` | Private | Dashboard summary (`total`, `open`, `inProgress`, `resolved`, `resolutionRate`, `prioritySummary`, `categorySummary`, `recentIssues`). Supports `?scope=all|mine`. |
-| `GET` | `/issues` | Private | List issues with `?search=`, `?status=`, `?priority=`, `?category=`, `?scope=all|mine`, `?sortBy=newest|oldest|updated|priority`, `?page=`, `?limit=`. |
-| `POST` | `/issues` | Private | Create a new issue (`title`, `description`, `category`, `priority`, optional `status`) → `201` |
-| `GET` | `/issues/:id` | Private | Get issue details with reporter populated & `isOwner` flag → `200` |
-| `PUT` | `/issues/:id` | Owner | Update issue fields → `200` (`403` if not owner) |
-| `PATCH` | `/issues/:id/status` | Owner | Update issue status (`Open`, `In Progress`, `Resolved`) → `200` (`403` if not owner) |
-| `DELETE` | `/issues/:id` | Owner | Delete issue → `200` (`403` if not owner) |
+|---|---|---|---|
+| GET | `/users` | Private | Get workspace user directory |
+| GET | `/users/me` | Private | Get current user profile |
+| PUT | `/users/me` | Private | Update profile information |
+| PUT | `/users/me/password` | Private | Change account password |
+
+### Issues and Dashboard
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | `/issues/stats` | Private | Get dashboard statistics |
+| GET | `/issues` | Private | Get issues with search, filters and pagination |
+| POST | `/issues` | Private | Create a new issue |
+| GET | `/issues/:id` | Private | Get individual issue details |
+| PUT | `/issues/:id` | Owner | Update an issue |
+| PATCH | `/issues/:id/status` | Owner | Update issue status |
+| DELETE | `/issues/:id` | Owner | Delete an issue |
+
+### Supported Issue Filters
+
+The issues endpoint supports query parameters:
+
+- `search` – Search by issue title.
+- `status` – Filter by issue status.
+- `priority` – Filter by priority.
+- `category` – Filter by category.
+- `scope` – Select all issues or only the current user's issues.
+- `sortBy` – Sort issues.
+- `page` – Select page number.
+- `limit` – Set the number of records per page.
+
+Example:
+
+```text
+GET /api/issues?status=Open&priority=High&page=1&limit=10
+```
 
 ### Error Response Format
+
 ```json
 {
   "success": false,
-  "message": "You do not have permission to edit another user’s issue."
+  "message": "You do not have permission to edit another user's issue."
 }
 ```
-Validation errors (`400`) also include an `errors` array with `{ field, message }` items.
+
+### HTTP Status Codes
 
 | Status Code | Meaning |
-| --- | --- |
-| `200` / `201` | Request succeeded / Resource created |
-| `400` | Validation error, malformed ObjectId, or invalid JSON |
-| `401` | Missing, invalid, or expired JWT / wrong credentials |
-| `403` | Authenticated user attempted to modify/delete another user's issue |
-| `404` | Issue, user, or route not found |
-| `409` | Duplicate email conflict |
-| `500` | Unexpected server error |
+|---|---|
+| 200 | Request successful |
+| 201 | Resource created successfully |
+| 400 | Validation error |
+| 401 | Unauthorized |
+| 403 | Forbidden |
+| 404 | Resource or route not found |
+| 409 | Duplicate email conflict |
+| 500 | Internal server error |
 
 ---
 
 ## Testing Instructions
 
 ### Automated Backend Integration Tests
-Runs 14 tests against a real isolated `mongod` database covering health check, `401` auth enforcement, registration + bcrypt verification, duplicate email `409`, login, input validation `400`, issue CRUD, regex-safe title search, filters, `403` cross-user ownership checks, dashboard statistics, profile/password updates, deletion, and logout:
+
+Run backend tests using:
 
 ```bash
 cd backend
 npm test
 ```
 
-### Frontend Production Build Check
+The automated API test suite is designed to cover:
+
+- Health check.
+- Authentication enforcement.
+- User registration.
+- Duplicate email validation.
+- User login.
+- Input validation.
+- Issue creation and retrieval.
+- Issue updates and deletion.
+- Search and filters.
+- Ownership authorization.
+- Dashboard statistics.
+- Profile and password updates.
+- Logout.
+
+### Frontend Production Build
+
+Run:
+
 ```bash
 cd frontend
 npm run build
 ```
 
-### Manual End-to-End Checklist
-1. Register a new account at `/register` and confirm redirect to `/dashboard`.
-2. Log out and sign back in at `/login` (verify wrong password displays inline error).
-3. Create issues with different categories and priorities from `/issues/new`.
-4. Confirm Dashboard KPI cards, priority bars, category counts, and Recent Issues update from MongoDB.
-5. Search by title (including special characters), filter by Status/Priority/Category, and sort by Priority.
-6. Update an issue's status inline and confirm `resolvedAt` appears on the Issue Detail page when marked `Resolved`.
-7. Edit an issue at `/issues/:id/edit` and verify updates persist after page reload.
-8. Register a second user and confirm they see a read-only lock banner on the first user's issue and cannot edit/delete it (API returns `403`).
-9. Delete an owned issue via the confirmation modal and verify it is removed from both the list and dashboard stats.
+### Manual End-to-End Testing Checklist
+
+1. Register a new user account.
+2. Log in using valid credentials.
+3. Verify that incorrect credentials show an error.
+4. Create issues with different categories and priorities.
+5. Verify that dashboard statistics update.
+6. Search and filter issues.
+7. Update an issue's status.
+8. Edit an existing issue.
+9. Verify issue data persists after refreshing the browser.
+10. Test ownership restrictions using another user account.
+11. Delete an issue and verify that it is removed.
 
 ---
 
 ## Screenshots
 
-*(Add screenshots of the application after running locally)*
+### 1. Dashboard
 
-- **Login & Registration** — Clean split-panel authentication UI
-- **Dashboard** — KPI summary cards, Priority Summary, Resolution Progress, Recent Issues
-- **All Issues & Filters** — Searchable table with inline status dropdowns and responsive mobile cards
-- **Issue Details & Edit** — Full description, reporter metadata, ownership guard, timestamps
-- **Profile & Security** — Account details, personal issue summary, password change
+![IssueTrack Dashboard](screenshots/dashboard.png)
+
+### 2. Create Issue
+
+![Create Issue](screenshots/create-issue.png)
+
+### 3. All Issues
+
+![Issue List](screenshots/issue-list.png)
+
+### 4. My Issues
+
+![My Issues](screenshots/myissues.png)
+
+### 5. Profile and Security
+
+![Profile and Security](screenshots/profile%26security.png)
 
 ---
 
-## Known Limitations & Future Improvements
+## Known Limitations and Future Improvements
 
-- **Stateless JWT Logout**: Logout clears the token client-side; adding a Redis-backed token revocation list or HTTP-only refresh token cookies is recommended for high-security production deployments.
-- **No File Attachments or Comments Yet**: Issues currently focus on core structured tracking fields; threaded comments and screenshot attachments would be natural next additions.
-- **Single Ownership Model**: Only the issue creator can modify or delete an issue. Adding an assignee field and role-based admin moderation would support larger enterprise workflows.
-- **Real-time Collaboration**: Adding Socket.IO events would allow live dashboard updates across multiple open sessions without refreshing.
+- **Stateless JWT Logout:** Logout clears the token on the client side. Token revocation or refresh-token support can be added for stronger session management.
+- **No File Attachments or Comments:** Future versions can support issue attachments and threaded comments.
+- **Single Ownership Model:** Only the issue creator can modify or delete their issue. Role-based admin access and issue assignment can be added.
+- **Real-Time Collaboration:** Socket.IO can be integrated for live dashboard updates.
+- **Notifications:** Email and in-app notifications can be added for issue status changes.
+
+---
+
+## Author
+
+**Project:** IssueTrack – Smart Issue Management System
+
+**Technology:** MongoDB, Express.js, React.js, Node.js
+
+**Purpose:** Frigga Cloud Labs Technical Assessment
+
+**GitHub Repository:**  
+https://github.com/2300033275/IssueTrack-MERN
+
