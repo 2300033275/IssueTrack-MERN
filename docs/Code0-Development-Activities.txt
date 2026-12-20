@@ -1,0 +1,53 @@
+# Code0 – Development Activities Documentation
+
+**Project:** IssueTrack – Smart Issue Management System  
+**AI Development Tool:** Code0 (CodeZero) – Frigga Labs
+
+## Activity 1: Code0 Installation and Project Setup
+Installed the Code0 VS Code extension and configured it to access the IssueTrack-MERN project folder.
+
+**How Code0 helped:** Provided an AI-assisted workspace to explore the project.
+
+**Independent verification:** Verified that Code0 could access the actual project files.
+
+**Outcome:** Successfully connected Code0 with the project.
+
+## Activity 2: Backend Architecture Review
+Used Code0 to inspect Express routes, controllers, MongoDB models, authentication middleware and validation logic.
+
+**How Code0 helped:** Explained the backend structure and how API requests are processed.
+
+**Independent verification:** Reviewed the relevant source files in VS Code.
+
+**Outcome:** Understood the backend architecture and API flow.
+
+## Activity 3: Frontend Architecture Review
+Used Code0 to inspect React components, authentication context, API services and protected routes.
+
+**How Code0 helped:** Helped understand communication between the frontend and backend.
+
+**Independent verification:** Checked the corresponding React source files.
+
+**Outcome:** Understood the frontend structure and authentication flow.
+
+## Activity 4: Security Review
+Used Code0 to analyse JWT authentication, bcrypt password hashing, issue ownership authorization and input validation.
+
+**How Code0 helped:** Identified existing security measures and possible improvement areas.
+
+**Independent verification:** Cross-checked the findings against the backend source code.
+
+**Outcome:** Prepared a technical security review report.
+
+## Activity 5: Testing and Technical Documentation
+Used Code0 to understand the application and prepare technical review documentation. Independently executed the backend test suite using `npm test`.
+
+**How Code0 helped:** Supported code understanding and technical documentation.
+
+**Independent verification:** Executed the tests locally and checked the test output.
+
+**Outcome:** All 14 backend tests passed with zero failures.
+
+## Conclusion
+Code0 was used as an AI-assisted development and code-review tool to understand the application, inspect its architecture and identify potential improvements. The application was independently tested, and the results were documented.
+
