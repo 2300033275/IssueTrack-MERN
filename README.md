@@ -20,7 +20,9 @@ IssueTrack enables registered users to securely authenticate, report and track i
 10. [API Documentation](#api-documentation)
 11. [Testing Instructions](#testing-instructions)
 12. [Screenshots](#screenshots)
-13. [Known Limitations and Future Improvements](#known-limitations-and-future-improvements)
+13. [Code0 Usage Experience](#code0-usage-experience)
+14. [Known Limitations and Future Improvements](#known-limitations-and-future-improvements)
+15. [Author](#author)
 
 ---
 
@@ -160,30 +162,24 @@ IssueTrack-MERN/
 |-- backend/
 |   |-- config/
 |   |   |-- db.js
-|   |
 |   |-- controllers/
 |   |   |-- authController.js
 |   |   |-- issueController.js
 |   |   |-- userController.js
-|   |
 |   |-- middleware/
 |   |   |-- authMiddleware.js
 |   |   |-- errorMiddleware.js
 |   |   |-- validateMiddleware.js
-|   |
 |   |-- models/
 |   |   |-- Issue.js
 |   |   |-- User.js
-|   |
 |   |-- routes/
 |   |   |-- authRoutes.js
 |   |   |-- issueRoutes.js
 |   |   |-- userRoutes.js
-|   |
 |   |-- scripts/
 |   |-- tests/
 |   |   |-- api.test.js
-|   |
 |   |-- utils/
 |   |-- .env.example
 |   |-- app.js
@@ -200,11 +196,15 @@ IssueTrack-MERN/
 |   |   |-- utils/
 |   |   |-- App.jsx
 |   |   |-- main.jsx
-|   |
 |   |-- .env.example
 |   |-- index.html
 |   |-- package.json
 |   |-- vite.config.js
+|
+|-- docs/
+|   |-- IssueTrack-Code0-Technical-Review.txt
+|   |-- IssueTrack-Test-Results.txt
+|   |-- Code0-Development-Activities.txt
 |
 |-- screenshots/
 |   |-- dashboard.png
@@ -466,6 +466,8 @@ The API test suite covers areas such as:
 - Profile and password updates.
 - Logout.
 
+**Test Result:** All 14 backend integration tests passed successfully.
+
 ### Frontend Production Build
 
 Run:
@@ -512,6 +514,45 @@ npm run build
 ### 5. Profile and Security
 
 ![Profile and Security](screenshots/profile%26security.png)
+
+---
+
+## Code0 Usage Experience
+
+Code0 was used as an AI-assisted development and code review tool during the IssueTrack project.
+
+### Development Activities
+
+1. **Project Structure Review:** Used Code0 to inspect the project structure and understand the frontend and backend organization.
+
+2. **Backend Code Analysis:** Reviewed backend routes, controllers, models, and middleware to understand API implementation and request handling.
+
+3. **Frontend Code Analysis:** Reviewed React components, authentication context, API services, and protected routes.
+
+4. **Security Review:** Used Code0 to analyze authentication, JWT handling, password hashing, input validation, and owner-based authorization.
+
+5. **Testing and Verification:** Independently executed the backend test suite and verified the test results.
+
+### How Code0 Helped
+
+- Helped understand the existing codebase.
+- Assisted in reviewing application structure and implementation.
+- Highlighted possible security and code-quality improvements.
+- Supported technical documentation and project understanding.
+
+### Independent Verification
+
+The backend integration tests were independently executed using `npm test`.
+
+**Result:** 14 tests passed and 0 tests failed.
+
+Code0 was used for code analysis and review. Its suggestions were not treated as implemented changes unless independently completed and verified.
+
+Additional documentation is available in the `docs/` folder:
+
+- `IssueTrack-Code0-Technical-Review.txt`
+- `IssueTrack-Test-Results.txt`
+- `Code0-Development-Activities.txt`
 
 ---
 
