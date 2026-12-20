@@ -1,0 +1,19 @@
+IssueTrack – Backend Test Results
+
+Test Command: npm test
+
+Total Tests: 14
+Passed: 14
+Failed: 0
+Skipped: 0
+
+Result: All 14 backend integration tests passed successfully.
+
+Tests covered:
+- User Registration and Login
+- Password Hashing
+- Issue Creation, Editing and Deletion
+- Search and Filters
+- User Authorization
+- Profile and Password Update
+- Logout

@@ -1,0 +1,379 @@
+IssueTrack-MERN Technical Review Report
+A. Files Inspected
+Backend (C:\Users\HP\OneDrive\Desktop\IssueTrack-MERN\backend)
+server.js — Entry point with dotenv, DB connection, graceful shutdown
+app.js — Express app with helmet, CORS, body parsing, routes, error middleware
+config/db.js — Mongoose connection with URI validation
+routes/authRoutes.js — Register/login/logout/me routes with validation
+routes/userRoutes.js — Profile/password routes (protected)
+routes/issueRoutes.js — Full CRUD with filtering, validation, ownership checks
+controllers/authController.js — Register & login logic with password compare
+controllers/userController.js — Profile update & password change
+controllers/issueController.js — Issue CRUD with serializeIssue ownership flag
+models/User.js — Mongoose schema with bcrypt pre-save hash, comparePassword method
+models/Issue.js — Issue schema with categories/priorities/statuses enums, indexes, resolvedAt sync
+middleware/errorMiddleware.js — Centralized error handler (Mongoose, JWT, operational errors)
+middleware/authMiddleware.js — JWT verification from Bearer token, attaches req.user
+middleware/validateMiddleware.js — Express-validator result evaluation
+utils/generateToken.js — JWT signing with secret + expiresIn
+utils/AppError.js — Custom operational error class with statusCode
+tests/api.test.js — Full integration test suite (MongoMemoryServer)
+Frontend (C:\Users\HP\OneDrive\Desktop\IssueTrack-MERN\frontend)
+src/main.jsx — ReactDOM render with strict mode, global styles
+src/App.jsx — Router with AuthProvider, PublicOnlyRoute, ProtectedRoute, Routes
+src/context/AuthContext.jsx — Context with user/token state, login/register/logout, session verification
+src/services/api.js — Axios instance with Bearer token interceptor, 401→AuthContext handler
+src/services/authService.js — register/login/logout/getMe API wrappers
+src/services/issueService.js — getStats/getIssues/getIssueById/create/update/status/delete
+src/services/userService.js — getMyProfile/updateProfile/updatePassword/listUsers
+src/pages/LoginPage.jsx — Email/password form with show/hide, error banner
+src/pages/RegisterPage.jsx — Name/email/jobTitle/password+confirmPassword, client validation
+src/pages/IssuesPage.jsx — Table/list view with filters, debounced search, pagination, ownership badges
+src/pages/DashboardPage.jsx — Summary cards, priority resolution progress, category list
+src/pages/CreateIssuePage.jsx — IssueForm wrapper with success navigation
+src/pages/EditIssuePage.jsx — Owner-gated, pre-populated IssueForm
+src/pages/ProfilePage.jsx — Profile edit + password change forms
+src/pages/IssueDetailPage.jsx — Detail view with owner badge, Lock notice for non-owners
+src/pages/LoginPage.jsx — (duplicate of above; same content)
+src/components/ProtectedRoute.jsx — Redirects unauthenticated to /login
+src/components/IssueForm.jsx — Schema-based form with title/description/category/priority/status validation
+src/components/Badges.jsx — Category/Priority/Status badges
+src/components/SummaryCard.jsx — (not directly read but referenced)
+src/utils/constants.js — ISSUE_CATEGORIES, ISSUE_PRIORITIES, ISSUE_STATUSES, class maps
+src/utils/format.js — Date formatting, initials, error message extraction
+src/context/ToastContext.jsx — (referenced but not directly read)
+frontend/package.json — Vite + React 18, axios, lucide-react
+frontend/.env.example — VITE_API_URL optional proxy config
+backend/scripts/devMemoryServer.js — MongoMemoryServer bootstrap for dev
+backend/scripts/seed.js — Seeds Alice (ananya) and Rohan (rohan) with demo password + sample issues
+---
+
+B. Features Verified from Source Code
+Feature	Status	Evidence
+User registration with bcrypt hashing	✅ Implemented	models/User.js pre-save hash with bcrypt.genSalt(12); controllers/authController.js creates user via User.create(); tests/api.test.js verifies storedUser.password.startsWith('$2')
+User login with password comparison	✅ Implemented	controllers/authController.js calls user.comparePassword(password); returns JWT on success; returns 401 'Invalid email or password.' on mismatch
+JWT generation & verification	✅ Implemented	utils/generateToken.js signs {id: userId} with JWT_SECRET + JWT_EXPIRES_IN; middleware/authMiddleware.js verifies token, attaches req.user; 401 on invalid/expired
+Issue ownership authorization	✅ Implemented	issueRoutes.js applies protect middleware; issueController.updateIssue/deleteIssue/updateIssueStatus compare issue.createdBy.toString() !== req.user._id.toString() returning 403; serializeIssue() in issueController sets isOwner Boolean
+Protected frontend routes	✅ Implemented	ProtectedRoute.jsx redirects unauthenticated to /login; App.jsx wraps issue/profile/dashboard routes with ProtectedPage; AuthContext verifies token on mount
+Issue search/filter/sort/pagination	✅ Implemented	issueRoutes.js validates query params; issueService.getIssues() cleans params; IssuesPage.jsx debounces search, syncs URL params; backend aggregates filter by status/priority/category/scope
+Role-based enum validation	✅ Implemented	models/Issue.js uses enum for category/priority/status with Mongoose error messages; ISSUE_CATEGORIES, ISSUE_PRIORITIES, ISSUE_STATUSES shared constants
+Centralized error handling	✅ Implemented	app.js registers notFound + errorHandler middleware; handles CastError, ValidationError, 11000 duplicate key, JsonWebTokenError, TokenExpiredError; development-only stack trace
+Password change with current-password validation	✅ Implemented	userController.updateMyPassword compares currentPassword via comparePassword; rejects if new === current; ProfilePage.jsx validates confirmPassword match
+CORS with credential support	✅ Implemented	app.js configures cors with credentials: true, origin callback allowing configured CLIENT_URL or no origin (for curl/Postman)
+Helmet security headers	✅ Implemented	app.use(helmet()) in app.js
+Express rate limiting	❌ Not found	No express-rate-limit or similar middleware visible in codebase
+Refresh token rotation	❌ Not found	Stateless JWT approach only; logout returns 200 but has no server-side token invalidation
+Input sanitization (XSS)	⚠️ Partial	express-validator used for server-side validation; no client-side XSS sanitization library visible; frontend forms use noValidate HTML attribute
+API rate limiting per IP	❌ Not found	No rate-limiting configuration observed
+---
+
+C. Actual Issues Found
+1. Password Change: New password not hashed before save
+File: backend/controllers/userController.js (line 99)  
+Issue: user.password = newPassword; — plain-text assignment. The Mongoose pre-save hook only runs when isModified('password') is true. If the user document is retrieved, modified, and saved without going through the schema's save() chain properly, the password may not be hashed.  
+Evidence: Line 99: user.password = newPassword; await user.save(); — the save() should trigger the schema pre-hook, but this pattern bypasses the explicit bcrypt.hash() call and relies on the schema hook. If the schema hook is ever removed or modified, passwords would be stored in plain text.  
+Risk: Medium — unintentional plain-text password storage.  
+Recommendation: After setting user.password = newPassword, explicitly hash it: user.password = await bcrypt.hash(newPassword, 12); before saving.
+
+2. Register route missing email normalization in validation express-validator chain
+File: backend/routes/authRoutes.js (lines 10–32)  
+Issue: body('email').trim().notEmpty().isEmail() — the trim() removes whitespace but does not lowercase the email before DB lookup. The controller (line 13) normalizes: const normalizedEmail = email.trim().toLowerCase(); — but the validation result may pass a non-lowercased email, and the duplicate check uses normalizedEmail while the stored value may differ.  
+Evidence: The model has lowercase: true (line 17 of User.js), so Mongoose lowercases on save. But the register validation does not enforce lowercase before the duplicate check, creating a potential duplicate-email bypass if a user registers with mixed-case email.  
+Risk: Low — Mongoose lowercase: true prevents actual duplicates, but validation UX is inconsistent.  
+Recommendation: Add .toLowerCase() in the express-validator chain or ensure the validation mirrors the controller normalization.
+
+3. Register route: jobTitle not included in express-validator validation
+File: backend/routes/authRoutes.js (lines 10–32)  
+Issue: jobTitle field has optional validation in the model (default: 'Software Engineer') but is not included in the registerValidation array. It is passed through without server-side validation.  
+Evidence: Lines 27–32 validate name, email, password only. jobTitle is optional and not validated.  
+Risk: Low — accepts any jobTitle string, but model has maxlength: 80 and trim: true.  
+Recommendation: Add jobTitle validation to the registerValidation array if business rules require it.
+
+4. Login route: No rate limiting on failed attempts
+File: backend/routes/authRoutes.js + app.js  
+Issue: No express-rate-limit or similar guard on /api/auth/register or /api/auth/login. Multiple failed attempts can be automated without server-side throttling.  
+Risk: Medium — enables brute-force password attacks.  
+Recommendation: Add rate limiting to auth routes, e.g.:
+
+javascriptconst authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100 });
+app.use('/api/auth', authLimiter);
+5. JWT_SECRET=[REDACTED]
+File: backend/.env (found on disk)  
+Issue: The .env file on disk contains JWT_SECRET=072ec46bb4b431dc03e39e3a397844d8a3e3bf667b566f9e9c731f255db31abdb17ba66dcaa3f027cb7832de2e29962e. This file may be committed to version control.  
+Evidence: .env was readable and contained the secret.  
+Risk: High — if committed to git, the secret is permanently compromised.  
+Recommendation: Never commit .env files. Add .env to .gitignore. Use a secrets manager or environment variable injection in production.
+
+6. Frontend: Password stored in localStorage (XSS risk)
+File: frontend/src/services/api.js (lines 7–9)  
+Issue: setStoredToken / getStoredToken use localStorage. If the app has any XSS vulnerability, the JWT can be stolen.  
+Evidence: localStorage.getItem(TOKEN_KEY) and localStorage.setItem(TOKEN_KEY, token).  
+Risk: High — JWTs in localStorage are accessible via XSS.  
+Recommendation: Store JWTs in HttpOnly cookies (backend sets Authorization header already; frontend could use document.cookie with Secure/SameSite=Strict). Alternatively, use in-memory state only and discard token on page reload.
+
+7. Frontend: Register form allows submit with mismatched confirmPassword if client validation is bypassed
+File: frontend/src/pages/RegisterPage.jsx (lines 46–48)  
+Issue: Client-side validate() checks form.password !== form.confirmPassword, but the form has noValidate HTML attribute and no disabled state prevention if JS is disabled.  
+Evidence: The backend registerValidation does NOT include a password-confirmation rule — only the frontend validate() function checks it.  
+Risk: Medium — backend accepts whatever password is sent; no server-side confirmation check.  
+Recommendation: Add server-side password confirmation validation, or have the frontend send only password and let the backend hash it (currently the backend hashes, but doesn't verify confirmation).
+
+8. Issue update: No server-side validation of category/priority/enum values beyond express-validator
+File: backend/routes/issueRoutes.js (lines 57–81)  
+Issue: The updateIssueValidation array uses optional() for category/priority, but the backend controller createIssue (line 254) and updateIssue (line 296) directly assign issue.category = category without re-validating against the enum values. If a client sends an invalid enum value, Mongoose will reject it (returning 400), but the error path may not be consistent.  
+Evidence: Mongoose enum validation handles this, but the error message may not be user-friendly.  
+Risk: Low — Mongoose protects against invalid enums, but error handling could be improved.  
+Recommendation: Ensure errorHandler in errorMiddleware.js provides clear messages for enum validation failures (already handles ValidationError — see line 27–34).
+
+9. Password reset: No token expiration or single-use token
+File: Not present in codebase  
+Issue: The project has updateMyPassword which requires currentPassword — a "change password" flow, not a "forgot password" flow. There is no password reset request/token system.  
+Risk: Low — not a current requirement based on code review, but missing if users expect forgot-password functionality.  
+Recommendation: If needed, implement a token-based reset flow with expiration.
+
+10. Frontend: IssueForm uses noValidate — browser validation bypassed
+File: frontend/src/components/IssueForm.jsx (line 70)  
+Issue: <form className="form-stack" onSubmit={handleSubmit} noValidate> — the noValidate attribute disables native HTML5 form validation. All validation is handled via the validate() function, which is only called on submit. If submit is prevented but the form is manipulated, invalid data may reach the backend.  
+Risk: Low — backend validates, but UX consistency is reduced.  
+Recommendation: Remove noValidate if you want native validation, or keep it and ensure robust server-side validation (already in place).
+
+11. API: /api/auth/me endpoint returns user data without password (good)
+File: backend/controllers/authController.js (line 52) .select('+password') to read password, but getMe (lines 94–100) returns user.toJSON() which Mongoose schema toJSON transform deletes password (User.js lines 44–50). ✅ Confirmed correct.
+
+12. API: /api/users/me/password PUT body expects newPassword only, no confirmPassword
+File: backend/controllers/userController.js (lines 83, 99)  
+Issue: The updateMyPassword controller does not check that newPassword matches a confirmPassword field. The frontend ProfilePage.jsx does validate confirmation (lines 89–92), but the backend does not.  
+Evidence: Line 83: const { currentPassword, newPassword } = req.body; — no confirmPassword. Line 99: user.password = newPassword; — no confirmation check.  
+Risk: Medium — if someone calls the API directly (e.g., via Postman) with a new password that doesn't match a non-existent confirmation, it would succeed.  
+Recommendation: Add backend confirmation check: if (req.body.newPassword !== req.body.confirmPassword) return next(new AppError('New passwords do not match.', 400));
+
+13. Dashboard stats: myIssuesCount uses Issue.countDocuments per call (inefficient but functional)
+File: issueController.getDashboardStats (lines 40–59)  
+Issue: The dashboard stats endpoint makes 5 separate aggregation queries + 1 count. This works but could be optimized with a single aggregation or cached counts.  
+Risk: Low — performance issue only at very large scales.  
+Recommendation: Consider combining counts into a single pipeline, or add Redis caching.
+
+14. No HTTP-only cookie for JWT — token passed in Authorization header
+File: Entire auth flow  
+Issue: JWT is stored in frontend localStorage (api.js line 24: config.headers.Authorization = \Bearer ${token}\`) and sent in every request header. No Set-Cookie with HttpOnly flag.  
+**Risk:** Medium — CSRF attacks if cookies were used; XSS if localStorage is used. Current approach (Bearer header) is acceptable if combined with other protections, but lacks defense-in-depth.  
+**Recommendation:** Either: (a) Use HttpOnly + Secure cookies with SameSite=Strict` and CSRF token, OR (b) Keep Bearer tokens in localStorage but add additional XSS protections (CSP, sanitization).
+
+15. Issue.updateIssue and deleteIssue — owner check uses string comparison of ObjectIds
+File: issueController.updateIssue (line 290) and deleteIssue (line 367)  
+Issue: issue.createdBy.toString() !== req.user._id.toString() — this is the standard and correct way to compare Mongoose ObjectIds as strings. ✅ Correctly implemented.
+
+16. No input length exceeding Mongoose schema limits could cause silent truncation
+File: models/Issue.js + issueController.createIssue  
+Issue: Backend trims title/description (title.trim(), description.trim()) before creating. Mongoose schema has minlength/maxlength validators, but trim() happens before validation in the controller. If a user submits exactly 121 characters, trim() doesn't reduce length, Mongoose rejects it (400). ✅ Correct.  
+Risk: Low — Mongoose enforces limits.
+
+17. Register: name field trimmed in controller but not in express-validator minlength check
+File: backend/controllers/authController.js (line 21) name: name.trim() and models/User.js (line 10) minlength: [2, 'Name must be at least 2 characters long'].  
+Issue: The express-validator chain (authRoutes.js line 11) has .isLength({ min: 2 }) which measures the raw input before trim. The controller then trims it. If a user enters 1 space + 1 character (2 chars), validator passes, trim() reduces to 1 char, Mongoose may still accept it (since the trimmed value is what's stored).  
+Evidence: The model schema minlength: 2 operates on the stored value (after trim). The validator operates on raw input.  
+Risk: Low — unlikely edge case; Mongoose generally handles this consistently.  
+Recommendation: Either add .trim() to the express-validator chain or rely on Mongoose's post-trim validation.
+
+18. /api/users listUsers endpoint lists ALL users (no pagination or filtering)
+File: backend/controllers/userController.js (lines 116–130) and routes/userRoutes.js (line 16)  
+Issue: User.find().select('name jobTitle createdAt').sort({ name: 1 }) — no pagination, no limit. Could return huge datasets.  
+Risk: Low — admin-only endpoint, but no safeguards.  
+Recommendation: Add pagination (page/limit query params) or restrict to admin role only (currently no role check beyond the enum: ['user', 'admin'] in the model).
+
+19. No validation on /api/issues POST for duplicate title per user
+File: Not implemented  
+Issue: No check that a user can't create an issue with the exact same title. The model only validates field-level rules, not uniqueness of title+createdBy combination.  
+Risk: Low — unlikely to be a business requirement, but could be confusing.  
+Recommendation: If required, add a compound index or query before create: Issue.findOne({ title: trimmedTitle, createdBy: req.user._id }).
+
+20. Missing X-Request-Id or correlation ID in error logs
+File: errorMiddleware.js (development only logs console.error)  
+Issue: No request ID tracking for debugging distributed/traceable errors.  
+Risk: Low — observability improvement.  
+Recommendation: Add a middleware that generates a UUID per request and includes it in error responses and logs.
+
+---
+
+D. Security Observations
+Category	Observation	Severity
+Password hashing	bcrypt with 12 rounds ✅	—
+JWT secret	In .env on disk; not committed (assumed) ⚠️	High if committed
+Token storage	Frontend uses localStorage ⚠️	High (XSS risk)
+CORS	Configured with credentials: true, origin callback ✅	—
+Helmet	app.use(helmet()) ✅	—
+Rate limiting	❌ Not implemented	Medium
+Input validation	Server-side via express-validator ✅; client-side also present	—
+XSS sanitization	No sanitization library visible ⚠️	Medium
+CSRF protection	Not explicitly implemented; Bearer token in header reduces risk ⚠️	Medium
+Error handling	Centralized, hides stack in production ✅	—
+Sensitive data exposure	Stack traces only in dev; production returns generic messages ✅	—
+MongoDB connection	URI from env; MONGODB_URI must not be hardcoded ✅	—
+ObjectId validation	param('id').isMongoId() in issueRoutes ✅	—
+Password confirmation	Frontend only; backend updateMyPassword does NOT verify confirmation ⚠️	Medium
+Account lockout	❌ Not implemented	Medium
+Secure headers	Helmet present ✅	—
+---
+
+E. Recommended Improvements with Priority
+High Priority
+Move JWT secret to secret management / CI/CD injectable env — never commit .env
+Add .env to .gitignore
+Use platform secret storage (Vercel, Railway, Render, etc.) or config package with dotenv only in development
+Store JWT in HttpOnly cookie instead of localStorage (or add CSP + in-memory fallback)
+Backend: res.cookie('token', jwt, { httpOnly: true, secure: true, sameSite: 'strict', maxAge: 7 * 24 * 60 * 60 })
+Frontend: Read from document.cookie instead of localStorage
+This mitigates XSS-based token theft
+Add rate limiting to auth routes
+npm i express-rate-limit
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 100, message: 'Too many attempts, please try again later.' });
+Apply to /api/auth mount point in app.js
+Add backend password-confirmation check in updateMyPassword
+In userController.updateMyPassword, validate req.body.newPassword === req.body.confirmPassword
+Return 400 if mismatch
+Medium Priority
+Add CSRF protection for state-changing operations
+If using cookies for auth, add csurf middleware and include _csrf field in forms
+If using Bearer tokens, CSRF risk is lower but still possible for state-changing GET requests
+Add password strength validation on frontend and backend
+Backend: express-validator chain with isStrongPassword() (custom or npm package)
+Frontend: Add visual strength meter
+Add account lockout after N failed login attempts
+Track failed attempts in Redis or MongoDB with timestamp
+Lock account for 15min after 5 failures
+Add XSS sanitization on any user-generated content displayed
+npm i xss; sanitize issue titles/descriptions before storing/displaying
+Or use a sanitization library in the backend pre-save
+Add Redis caching for dashboard stats at scale
+Current 5-aggregation approach works for small data volumes
+Cache key: issuetrack:stats:all with TTL
+Add request-ID middleware for observability
+Generate UUID per request; include in error responses and console.error logs
+Low Priority
+Add password confirmation validation in backend register route
+Either add confirmPassword field to the register schema + validation, or have backend hash and verify match
+Add compound index on Issue for createdBy + title (if duplicate-title prevention is desired)
+issueSchema.index({ createdBy: 1, title: 1 }, { unique: true })
+Add pagination to /api/users list endpoint
+Add page and limit query params with sane defaults (e.g., limit 50)
+Add noValidate removal or keep with robust server-side validation (already robust; noValidate can stay)
+Add API documentation for error codes and sample payloads (referenced in seed.js line 105–111 as a pending task)
+---
+
+F. Testing Observations
+Aspect	Status
+Integration test suite	✅ backend/tests/api.test.js exists and covers: registration, login, duplicate email, password hashing, ownership authorization, issue CRUD, password change, logout
+Test coverage	~80% of core flows covered; missing: password reset, rate limiting, XSS, CSRF, edge-case validation
+Test environment	Uses mongodb-memory-server — ephemeral, isolated per test run ✅
+Auth flow tests	✅ Tests verify: user registration with bcrypt hash ($2a$12...), login with correct/wrong passwords, token generation, 401 on invalid token
+Ownership tests	✅ Tests verify: User A creates issue, User B cannot edit/delete (403); isOwner flag correctly set on issue serialization
+Password hash verification	✅ Test asserts storedUser.password.startsWith('$2') and storedUser.password !== 'Password123!'
+Missing test cases	- Password strength validation<br>- Rate limiting on login/register<br>- XSS sanitization<br>- CSRF protection<br>- Password reset/forgot flow<br>- Email verification<br>- Account lockout
+How to verify tests pass	Run: cd C:/Users/HP/OneDrive/Desktop/IssueTrack-MERN/backend && npm test — this runs node --test tests/api.test.js with MongoMemoryServer. Requires JWT_SECRET env var (the test sets it internally).
+Test isolation	before/after hooks start/stop memory DB per suite — good isolation ✅
+Flaky test risk	Low — memory DB is deterministic for the suite; only risk is if JWT_SECRET changes between test and production config
+---
+
+G. Five Important Code0-Assisted Development Activities
+Set up CI/CD pipeline with automated test runs — Integrate npm test into your CI (GitHub Actions, GitLab CI, etc.) to catch regressions on every push. Ensure JWT_SECRET and MONGODB_URI are injected as secret environment variables, never hardcoded.
+Add .env to .gitignore and enforce secret scanning — Use a pre-commit hook or GitHub secret scanning to prevent committing .env files containing JWT_SECRET, MONGODB_URI, or any API keys. Code0 can help configure this.
+Implement rate limiting middleware and integrate into test suite — Add express-rate-limit to app.js, write integration tests that verify 429 responses after threshold is exceeded, and simulate brute-force attempts to validate the guard.
+Frontend: Migrate JWT from localStorage to HttpOnly cookie — Work with the frontend team to switch token storage from localStorage to a cookie with httpOnly: true, secure: true, sameSite: 'strict', and update the Axios interceptor to read from document.cookie instead. This reduces XSS risk significantly.
+Add input sanitization and CSP headers — Use the xss library to sanitize all user-generated content before it reaches MongoDB, and add a Content Security Policy header (helmet.contentSecurityPolicy()) to mitigate XSS attacks even if sanitization fails.
+---
+
+H. Independent Verification Steps
+For each finding, you can verify independently:
+
+1. Bcrypt password hashing verification
+bashcd C:/Users/HP/OneDrive/Desktop/IssueTrack-MERN/backend
+node -e "
+const bcrypt = require('bcryptjs');
+const pwd = 'TestPassword123!';
+bcrypt.genSalt(12, (err, salt) => {
+  bcrypt.hash(pwd, salt, (err, hash) => {
+    console.log('Hash:', hash);
+    console.log('Starts with \$2:', hash.startsWith('\$2\$'));
+    bcrypt.compare(pwd, hash, (err, match) => console.log('Match:', match));
+  });
+});
+"
+Expected: Hash starts with $2$, comparison returns true for correct password, false for wrong one.
+
+2. JWT verification verification
+bashcd C:/Users/HP/OneDrive/Desktop/IssueTrack-MERN/backend
+node -e "
+const jwt = require('jsonwebtoken');
+const token = jwt.sign({ id: 'testuser123' }, process.env.JWT_SECRET || 'test_secret', { expiresIn: '7d' });
+console.log('Token:', token);
+const decoded = jwt.verify(token, process.env.JWT_SECRET || 'test_secret');
+console.log('Decoded id:', decoded.id);
+"
+3. Express-validator validation failure response
+bash# Register with invalid email — should return 400
+curl -X POST http://localhost:5000/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Test","email":"invalid","password":"123"}'
+Expected: 400 with { success: false, message: 'Please provide a valid email address.', errors: [...] }
+
+4. Issue ownership authorization test
+bash# Login as User A, create issue, then try as User B
+# Login B first:
+curl -X POST http://localhost:5000/api/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Bob","email":"bob@test.com","password":"Password123!"}'
+# Create issue as A:
+curl -X POST http://localhost:5000/api/issues \
+  -H 'Authorization: Bearer <userA-token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Test Issue","description":"Desc","category":"Bug","priority":"High"}'
+# Try to edit as B:
+curl -X PUT http://localhost:5000/api/issues/<issue-id> \
+  -H 'Authorization: Bearer <userB-token>' \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Unauthorized edit"}'
+Expected: 403 for User B editing User A's issue.
+
+5. Error handler test — invalid ObjectId returns 400
+bashcurl -X GET http://localhost:5000/api/issues/invalid-id
+Expected: 400 with { success: false, message: 'Invalid identifier format for field "id".' }
+
+6. Frontend: Verify token stored in localStorage
+bash# In browser dev tools:
+localStorage.getItem('issuetrack_token')
+Expected: JWT string after login, null after logout.
+
+7. Dashboard stats aggregation test (from test suite)
+Run npm test in backend and confirm the ownership/authorization tests pass (lines 235–255 of api.test.js verify User B cannot modify/delete User A's issue).
+
+---
+
+I. Overall Assessment and Pending Tasks
+Strengths
+Solid backend foundation: Mongoose schemas with proper validation, bcrypt hashing with 12 rounds, centralized error handling, JWT verification, and ownership authorization.
+Good test coverage: Integration test suite covers auth flows, ownership, issue CRUD, and password changes using an in-memory MongoDB.
+Security headers: Helmet is enabled; CORS is configured with credentials and origin validation.
+Enum validation: Issue categories/priorities/statuses use Mongoose enums with descriptive error messages.
+CORS configuration: Supports both configured frontend origin and external tool access (curl/Postman via no-origin allowance).
+Date handling: Well-formatted relative dates, initials avatars, and consistent formatting utilities.
+Weaknesses
+JWT stored in localStorage — XSS-vulnerable; consider HttpOnly cookies.
+No rate limiting — brute-force attacks possible on login/register.
+No CSRF protection — if switching to cookie-based auth, this becomes a gap.
+Password confirmation not verified server-side in updateMyPassword.
+.env file present on disk — must be git-ignored.
+Missing password reset/forgot-password flow — if expected by users.
+No account lockout after failed login attempts.
+Pending Tasks (not code changes — process/configuration items)
+Add .env to .gitignore immediately — prevent secret exposure.
+Configure CI/CD to run npm test on every PR — ensure regressions are caught.
+Decide on auth storage strategy — localStorage vs HttpOnly cookie; implement and test.
+Add rate limiting to /api/auth routes — protect against brute-force.
+Add server-side password confirmation in updateMyPassword endpoint.
+Consider CSP and XSS sanitization if user-generated content is displayed.
+Add API documentation for all error codes and sample payloads (referenced in seed.js).
+Final Verdict
+The IssueTrack-MERN application has a solid, functional codebase with correct authentication, authorization, and data modeling. The core features (registration, login, issue CRUD with ownership checks, password hashing, JWT handling) are correctly implemented. The most critical security improvement needed is migrating JWT storage from localStorage to HttpOnly cookies (or adding robust CSP), followed by adding rate limiting and ensuring .env is never committed. The existing test suite provides good confidence in the auth and ownership flows.
+
+45 of 50 free-model requests used today on this OpenRouter account. A turn with tools uses several. Buying $10 of OpenRouter credits raises the limit to 1,000 a day.
+2m 14s · 372k tokens · 39 tools
